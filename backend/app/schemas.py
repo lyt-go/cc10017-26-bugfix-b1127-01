@@ -29,3 +29,5 @@ class EntryPayload(BaseModel):
 class ActionPayload(BaseModel):
     action: str
     remark: str | None = None
+    # 动作附带的业务参数，如报告校核关联的分析记录id、取证单号。
+    params: dict[str, Any] | None = None

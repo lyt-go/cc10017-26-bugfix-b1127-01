@@ -29,10 +29,11 @@ export async function runAction(
   key: string,
   id: number,
   action: string,
+  params?: Record<string, string | number>,
 ): Promise<ActionResult> {
   const response = await request(`/api/${key}/${id}/actions`, {
     method: 'POST',
-    body: JSON.stringify({ action }),
+    body: JSON.stringify(params ? { action, params } : { action }),
   })
   return await response.json()
 }

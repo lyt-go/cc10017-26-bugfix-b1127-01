@@ -173,6 +173,31 @@
         </table>
       </details>
 
+      <!-- 孔号取证回执 -->
+      <details class="detail-section" v-if="chain.evidence_receipts && chain.evidence_receipts.length">
+        <summary>孔号取证回执（{{ chain.evidence_receipts.length }}份）</summary>
+        <table class="mini-table">
+          <thead>
+            <tr><th>取证单号</th><th>正式主孔</th><th>主孔登记核实</th><th>归属本项目</th><th>分析签认</th><th>状态</th><th>退回原因/待处理项</th></tr>
+          </thead>
+          <tbody>
+            <tr v-for="rc in chain.evidence_receipts" :key="rc['取证单号']">
+              <td>{{ rc['取证单号'] }}</td>
+              <td>{{ rc['主孔孔号'] ?? '未确认' }}</td>
+              <td>{{ rc['主孔登记核实'] }}</td>
+              <td>{{ rc['主孔归属本项目'] === null ? '—' : (rc['主孔归属本项目'] ? '是' : '否') }}</td>
+              <td>{{ rc['分析签认'] ? '已签认' : '未签认' }}</td>
+              <td>{{ rc['状态'] }}</td>
+              <td>
+                <span v-if="rc['退回原因']" class="error-text">{{ rc['退回原因'] }}</span>
+                <span v-else-if="rc['待处理项'] && rc['待处理项'].length">{{ rc['待处理项'].join('；') }}</span>
+                <span v-else>—</span>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </details>
+
       <!-- Quality checks -->
       <details class="detail-section" v-if="chain.quality_checks.length">
         <summary>质量审查（{{ chain.quality_checks.length }}项）</summary>

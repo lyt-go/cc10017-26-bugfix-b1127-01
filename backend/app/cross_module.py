@@ -8,6 +8,8 @@ from __future__ import annotations
 
 from typing import Any
 
+from app.borehole_id import identify_boreholes
+from app.evidence_store import evidence_store
 from app.store import store
 
 
@@ -39,6 +41,7 @@ def cross_module_chain(project_id: str = "") -> dict[str, Any]:
     for proj in projects:
         proj_id = proj.get("项目编号", "")
         bh_list = [b for b in boreholes if b.get("所属项目") == proj_id]
+        proj_borehole_ids = {b.get("钻孔编号", "") for b in bh_list}
         chain = {
             "project": proj,
             "boreholes": [],
@@ -62,10 +65,14 @@ def cross_module_chain(project_id: str = "") -> dict[str, Any]:
                    for s in soil_samples if s.get("取样钻孔")
                    in [b.get("钻孔编号") for b in bh_list])
         ]
+        # 用完整孔号识别归属，禁止子串包含判断：
+        # ZK-A1 不得从 “ZK-A10…” 的描述里被误匹配，一份分析只能归属其真实孔号。
+        # 归属只认正式主孔；辅助对照孔即便属于本项目，也不能把分析拉成第二个正式结果。
+        # 主孔未确认的分析不自动归属任何项目，保留记录由人工核查原始依据。
         chain["bearing_analyses"] = [
             ba for ba in bearing
-            if any(bh_id in str(ba.get("分析对象", "")) for bh_id in
-                   [b.get("钻孔编号") for b in bh_list])
+            if (identify_boreholes(ba.get("分析对象", ""))["primary_code"] or "")
+            in proj_borehole_ids
         ]
         chain["survey_points"] = [sp for sp in survey_points if sp.get("所属项目") == proj_id]
         chain["profiles"] = [pf for pf in profiles if pf.get("所属项目") == proj_id]
@@ -78,6 +85,13 @@ def cross_module_chain(project_id: str = "") -> dict[str, Any]:
         chain["reports"] = [r for r in reports
                             if proj_id in str(r.get("报告编号", ""))
                             or r.get("所属项目") == proj_id]
+        # 报告章节关联孔号取证回执；未确认主孔的章节仍保留，回执状态供人工核查。
+        report_ids = {r.get("id") for r in chain["reports"]}
+        chain["evidence_receipts"] = [
+            receipt for receipt in evidence_store.list_all()
+            if receipt.get("所属项目") == proj_id
+            or receipt.get("报告记录id") in report_ids
+        ]
         chain["quality_checks"] = [
             qc for qc in quality
             if proj_id in str(qc.get("审查对象", ""))

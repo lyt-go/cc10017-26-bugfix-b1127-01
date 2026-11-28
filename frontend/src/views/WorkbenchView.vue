@@ -168,7 +168,18 @@ async function submitCreate() {
 async function runAction(action: string, row: EntryRow) {
   errorMessage.value = ''
   try {
-    const result = await applyAction(meta.key, Number(row.id), action)
+    let params: Record<string, string | number> | undefined
+    if (props.moduleKey === 'survey_report' && action === '提交校核') {
+      const analysisId = window.prompt('提交校核需关联孔号取证，请输入承载力分析记录id')
+      if (analysisId === null) return
+      params = { 分析记录id: analysisId }
+    } else if (props.moduleKey === 'survey_report' && action === '校核回复') {
+      // 留空则使用该报告最近一次取证回执。
+      const receiptNo = window.prompt('输入取证单号（留空沿用该报告最近回执）')
+      if (receiptNo === null) return
+      if (receiptNo.trim()) params = { 取证单号: receiptNo.trim() }
+    }
+    const result = await applyAction(meta.key, Number(row.id), action, params)
     if (!result.ok) throw new Error(result.message)
     await reload()
   } catch (error) {
